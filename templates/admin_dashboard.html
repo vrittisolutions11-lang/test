@@ -1,0 +1,450 @@
+<!-- templates/admin_dashboard.html -->
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Company Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-primary text-white">
+                <div class="card-body py-3">
+                    <div class="row align-items-center">
+                        <div class="col-md-2 text-center">
+                            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrSER-W8I7saFMjpGV3OzfM9uh1iWuCrs3SHwxdpXGGt2PmQaFhfWNjwiceIOcz_aqtVw&usqp=CAU" 
+                                 alt="Vritti Solutions Logo" 
+                                 class="img-fluid" 
+                                 style="max-height: 50px; background: white; padding: 5px; border-radius: 5px;">
+                        </div>
+                        <div class="col-md-6 text-center">
+                            <h3 class="mb-0">Vritti Solutions Limited - Karnataka Branch</h3>
+                            <p class="mb-0">Admin Dashboard - Stock Management System</p>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <span class="badge bg-light text-dark me-2">Admin Portal</span>
+                            <a href="{{ url_for('admin_users') }}" class="btn btn-light btn-sm">
+                                <i class="fas fa-users me-1"></i>Manage Users
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column -->
+        <div class="col-md-4">
+            <!-- Pending Requests -->
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">Pending Requests</h4>
+                </div>
+                <div class="card-body">
+                    {% if requests %}
+                        <div class="table-responsive">
+                            <table class="table table-striped table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>User</th>
+                                        <th>Material</th>
+                                        <th>Qty</th>
+                                        <th>Stock</th>
+                                        <th>Date</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for request in requests %}
+                                        <tr>
+                                            <td>{{ request.user_name }}</td>
+                                            <td>{{ request.material }}</td>
+                                            <td>{{ request.quantity }}</td>
+                                            <td>
+                                                <span class="badge {% if request.current_stock >= request.quantity %}bg-success{% else %}bg-danger{% endif %}">
+                                                    {{ request.current_stock }}
+                                                </span>
+                                            </td>
+                                            <td>{{ request.request_date[:16] }}</td>
+                                            <td>
+                                                {% if request.current_stock >= request.quantity %}
+                                                    <a href="{{ url_for('approve_request', request_id=request.id) }}" class="btn btn-sm btn-success">✓</a>
+                                                {% else %}
+                                                    <span class="text-danger">Low</span>
+                                                {% endif %}
+                                                <a href="{{ url_for('reject_request', request_id=request.id) }}" class="btn btn-sm btn-danger">✗</a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-center text-muted">No pending requests.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Quick User Actions -->
+            <div class="card mb-4">
+                <div class="card-header bg-dark text-white">
+                    <h4 class="mb-0">Quick User Actions</h4>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('admin_users') }}" class="btn btn-outline-primary">
+                            <i class="fas fa-list me-2"></i>View All Users
+                        </a>
+                        <a href="{{ url_for('add_user') }}" class="btn btn-outline-success">
+                            <i class="fas fa-plus me-2"></i>Add New User
+                        </a>
+                        <a href="{{ url_for('admin_requests') }}" class="btn btn-outline-info">
+                            <i class="fas fa-clipboard-list me-2"></i>View All Requests
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Middle Column -->
+        <div class="col-md-4">
+            <!-- Current Stock Overview -->
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0">Current Stock Overview</h4>
+                </div>
+                <div class="card-body">
+                    {% if materials %}
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Material</th>
+                                        <th>Available</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for material in materials %}
+                                        <tr>
+                                            <td>{{ material.name }}</td>
+                                            <td>
+                                                <span class="badge {% if material.current_stock > 10 %}bg-success{% elif material.current_stock > 5 %}bg-warning{% else %}bg-danger{% endif %}">
+                                                    {{ material.current_stock }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                {% if material.current_stock > 10 %}
+                                                    <span class="text-success">● Good</span>
+                                                {% elif material.current_stock > 5 %}
+                                                    <span class="text-warning">● Medium</span>
+                                                {% else %}
+                                                    <span class="text-danger">● Low</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <a href="{{ url_for('delete_material', material_id=material.id) }}" 
+                                                   class="btn btn-sm btn-danger" 
+                                                   onclick="return confirm('Are you sure you want to delete this material? This action cannot be undone.')">
+                                                    ✕
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-center text-muted">No materials found.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- User Summary -->
+            <div class="card mb-4">
+                <div class="card-header bg-secondary text-white">
+                    <h4 class="mb-0">User Summary</h4>
+                </div>
+                <div class="card-body">
+                    {% set user_counts = namespace(total=0, admins=0, regular=0) %}
+                    {% for user in all_users %}
+                        {% set user_counts.total = user_counts.total + 1 %}
+                        {% if user.is_admin %}
+                            {% set user_counts.admins = user_counts.admins + 1 %}
+                        {% else %}
+                            {% set user_counts.regular = user_counts.regular + 1 %}
+                        {% endif %}
+                    {% endfor %}
+                    
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="bg-primary text-white p-2 rounded">
+                                <h4 class="mb-0">{{ user_counts.total }}</h4>
+                                <small>Total Users</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="bg-success text-white p-2 rounded">
+                                <h4 class="mb-0">{{ user_counts.admins }}</h4>
+                                <small>Admins</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="bg-info text-white p-2 rounded">
+                                <h4 class="mb-0">{{ user_counts.regular }}</h4>
+                                <small>Regular Users</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <h6>Recent Users:</h6>
+                        <ul class="list-group list-group-flush">
+                            {% for user in all_users[:5] %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center py-1">
+                                    <span>{{ user.name }}</span>
+                                    <span class="badge {% if user.is_admin %}bg-success{% else %}bg-secondary{% endif %}">
+                                        {% if user.is_admin %}Admin{% else %}User{% endif %}
+                                    </span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="col-md-4">
+            <!-- Scrap Management Section -->
+            <div class="card mb-4">
+                <div class="card-header bg-warning">
+                    <h4 class="mb-0">Scrap Materials Management</h4>
+                </div>
+                <div class="card-body">
+                    {% if scrap_materials %}
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Material</th>
+                                        <th>Scrap Count</th>
+                                        <th>Last Updated</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for scrap in scrap_materials %}
+                                        <tr>
+                                            <td>{{ scrap.material_name }}</td>
+                                            <td>
+                                                <span class="badge {% if scrap.scrap_count > 0 %}bg-warning{% else %}bg-secondary{% endif %}">
+                                                    {{ scrap.scrap_count }}
+                                                </span>
+                                            </td>
+                                            <td>{{ scrap.last_updated[:16] }}</td>
+                                            <td>
+                                                {% if scrap.sent_to_head_office %}
+                                                    <span class="badge bg-success">Sent to HO</span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">In Office</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-center text-muted">No scrap materials found.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Action Cards in Grid -->
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">Update Scrap</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="POST" action="{{ url_for('update_scrap') }}">
+                                <div class="mb-2">
+                                    <label class="form-label">Material</label>
+                                    <select class="form-select form-select-sm" name="material_id" required>
+                                        <option value="">Select Material</option>
+                                        {% for material in materials %}
+                                            <option value="{{ material.id }}">{{ material.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label">Quantity</label>
+                                    <input type="number" class="form-control form-control-sm" name="scrap_count" min="1" required>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label">Action</label>
+                                    <div class="d-flex gap-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="action" id="add_scrap" value="add" checked>
+                                            <label class="form-check-label" for="add_scrap">Add</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="action" id="subtract_scrap" value="subtract">
+                                            <label class="form-check-label" for="subtract_scrap">Remove</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-warning btn-sm w-100">Update Scrap</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0">Send to Head Office</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="POST" action="{{ url_for('send_scrap') }}">
+                                <div class="mb-3">
+                                    <label class="form-label">Material</label>
+                                    <select class="form-select form-select-sm" name="material_id" required>
+                                        <option value="">Select Material</option>
+                                        {% for material in materials %}
+                                            <option value="{{ material.id }}">{{ material.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn btn-success btn-sm w-100">
+                                    <i class="fas fa-truck me-1"></i>Send to Pune
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0">Add New Material</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="POST" action="{{ url_for('add_material') }}">
+                                <div class="mb-2">
+                                    <label class="form-label">Material Name</label>
+                                    <input type="text" class="form-control form-control-sm" name="name" required>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label">Initial Stock</label>
+                                    <input type="number" class="form-control form-control-sm" name="initial_stock" value="0" min="0">
+                                </div>
+                                <button type="submit" class="btn btn-info btn-sm w-100">Add Material</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-header bg-secondary text-white">
+                            <h5 class="mb-0">Update Stock</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="POST" action="{{ url_for('update_stock') }}">
+                                <div class="mb-2">
+                                    <label class="form-label">Material</label>
+                                    <select class="form-select form-select-sm" name="material_id" required>
+                                        <option value="">Select Material</option>
+                                        {% for material in materials %}
+                                            <option value="{{ material.id }}">{{ material.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label">New Quantity</label>
+                                    <input type="number" class="form-control form-control-sm" name="new_stock" min="0" required>
+                                </div>
+                                <button type="submit" class="btn btn-secondary btn-sm w-100">Update Stock</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Company Footer with Images -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="mb-3">Vritti Solutions - Technology Partners</h5>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRX1QS27tEV5m4bqsP1LRWkND7ilU6dmeBShQ&s" 
+                                 class="img-fluid rounded shadow-sm" 
+                                 alt="IT Solutions"
+                                 style="height: 120px; width: 100%; object-fit: cover;">
+                            <p class="mt-2 small">IT Infrastructure Solutions</p>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9ZVJSTpmHKv0v4eP4m6hjBaWLi2VWaRyuSw&s" 
+                                 class="img-fluid rounded shadow-sm" 
+                                 alt="Network Solutions"
+                                 style="height: 120px; width: 100%; object-fit: cover;">
+                            <p class="mt-2 small">Network Solutions</p>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrSER-W8I7saFMjpGV3OzfM9uh1iWuCrs3SHwxdpXGGt2PmQaFhfWNjwiceIOcz_aqtVw&usqp=CAU" 
+                                 class="img-fluid rounded shadow-sm bg-light p-2" 
+                                 alt="Vritti Logo"
+                                 style="height: 120px; width: 100%; object-fit: contain;">
+                            <p class="mt-2 small">Vritti Solutions Limited</p>
+                        </div>
+                    </div>
+                    <p class="text-muted mt-3">
+                        <i class="fas fa-copyright me-1"></i> 2024 Vritti Solutions Limited - Karnataka Branch
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<style>
+.card {
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: transform 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+}
+
+.card-header {
+    border-radius: 10px 10px 0 0 !important;
+}
+
+.table th {
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.btn-sm {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+}
+
+.form-select-sm, .form-control-sm {
+    font-size: 0.8rem;
+}
+</style>
+{% endblock %}

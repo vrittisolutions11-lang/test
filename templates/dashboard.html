@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Main Content -->
+        <div class="col-lg-8">
+            <!-- Welcome Header -->
+            <div class="card bg-primary text-white mb-4">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h3 class="mb-1">Welcome, {{ session.name }}!</h3>
+                            <p class="mb-0">Office Stock Management Portal - Vritti Solutions</p>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <span class="badge bg-light text-dark fs-6">
+                                <i class="fas fa-user me-1"></i>User Dashboard
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Request Materials Card -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0"><i class="fas fa-cart-plus me-2"></i>Request Materials</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('request_materials') }}">
+                        <div class="row align-items-end">
+                            <div class="col-md-5 mb-3">
+                                <label for="material" class="form-label fw-semibold">Material</label>
+                                <select class="form-select" id="material" name="material" required>
+                                    <option value="">Select Material</option>
+                                    {% for material in materials %}
+                                        <option value="{{ material.id }}" data-stock="{{ material.current_stock }}">
+                                            {{ material.name }} ({{ material.current_stock }} available)
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="quantity" class="form-label fw-semibold">Quantity</label>
+                                <input type="number" class="form-control" id="quantity" name="quantity" value="1" min="1" max="1">
+                                <small class="text-muted">Max: <span id="max-quantity">1</span> available</small>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="fas fa-paper-plane me-1"></i>Submit Request
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- My Requests Section -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0"><i class="fas fa-list me-2"></i>My Requests</h4>
+                </div>
+                <div class="card-body">
+                    {% if requests %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Material</th>
+                                        <th>Quantity</th>
+                                        <th>Request Date</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for request in requests %}
+                                        <tr>
+                                            <td class="fw-semibold">{{ request.material }}</td>
+                                            <td>
+                                                <span class="badge bg-secondary">{{ request.quantity }}</span>
+                                            </td>
+                                            <td>{{ request.request_date }}</td>
+                                            <td>
+                                                <span class="badge 
+                                                    {% if request.status == 'Pending' %}bg-warning
+                                                    {% elif request.status == 'Approved' %}bg-success
+                                                    {% elif request.status == 'Rejected' %}bg-danger
+                                                    {% elif request.status == 'Received' %}bg-info{% endif %}">
+                                                    <i class="fas 
+                                                        {% if request.status == 'Pending' %}fa-clock
+                                                        {% elif request.status == 'Approved' %}fa-check-circle
+                                                        {% elif request.status == 'Rejected' %}fa-times-circle
+                                                        {% elif request.status == 'Received' %}fa-box-open{% endif %} me-1"></i>
+                                                    {{ request.status }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                {% if request.status == 'Approved' %}
+                                                    <a href="{{ url_for('mark_received', request_id=request.id) }}" 
+                                                       class="btn btn-sm btn-outline-primary">
+                                                        <i class="fas fa-check me-1"></i>Mark Received
+                                                    </a>
+                                                {% else %}
+                                                    <span class="text-muted">-</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Requests Yet</h5>
+                            <p class="text-muted">You haven't made any material requests yet.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar - Company Information -->
+        <div class="col-lg-4">
+            <!-- Quick Stats -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-warning">
+                    <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Quick Stats</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-6 mb-3">
+                            <div class="bg-light p-3 rounded">
+                                <h3 class="text-primary mb-0">{{ requests|length }}</h3>
+                                <small class="text-muted">Total Requests</small>
+                            </div>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="bg-light p-3 rounded">
+                                <h3 class="text-success mb-0">
+                                    {{ requests|selectattr('status', 'equalto', 'Approved')|list|length }}
+                                </h3>
+                                <small class="text-muted">Approved</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="bg-light p-3 rounded">
+                                <h3 class="text-warning mb-0">
+                                    {{ requests|selectattr('status', 'equalto', 'Pending')|list|length }}
+                                </h3>
+                                <small class="text-muted">Pending</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="bg-light p-3 rounded">
+                                <h3 class="text-info mb-0">
+                                    {{ requests|selectattr('status', 'equalto', 'Received')|list|length }}
+                                </h3>
+                                <small class="text-muted">Received</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Company Information -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-building me-2"></i>Vritti Solutions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrSER-W8I7saFMjpGV3OzfM9uh1iWuCrs3SHwxdpXGGt2PmQaFhfWNjwiceIOcz_aqtVw&usqp=CAU" 
+                             alt="Vritti Logo" 
+                             class="img-fluid rounded mb-3" 
+                             style="max-height: 60px;">
+                        <h6 class="text-primary">Vritti Solutions Limited</h6>
+                        <p class="small text-muted mb-2">Karnataka Branch</p>
+                    </div>
+                    
+                    <div class="row g-2 mb-3">
+                        <div class="col-12">
+                            <div class="bg-light p-2 rounded text-center">
+                                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRX1QS27tEV5m4bqsP1LRWkND7ilU6dmeBShQ&s" 
+                                     class="img-fluid rounded" 
+                                     alt="IT Solutions"
+                                     style="height: 80px; width: 100%; object-fit: cover;">
+                                <p class="small text-muted mt-1 mb-0">IT Infrastructure Solutions</p>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="bg-light p-2 rounded text-center">
+                                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9ZVJSTpmHKv0v4eP4m6hjBaWLi2VWaRyuSw&s" 
+                                     class="img-fluid rounded" 
+                                     alt="Network Solutions"
+                                     style="height: 80px; width: 100%; object-fit: cover;">
+                                <p class="small text-muted mt-1 mb-0">Network Solutions</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-center">
+                        <a href="#" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-info-circle me-1"></i>Learn More
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Support Card -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-headset me-2"></i>Need Help?</h5>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted">Contact your system administrator for assistance with material requests.</p>
+                    <div class="text-center">
+                        <i class="fas fa-phone-alt text-primary me-2"></i>
+                        <span class="small">Support: +91 96320 11049</span>
+                    </div>
+                    
+                    <!-- Team Leader Contact Information with Photo -->
+                    <div class="text-center mt-4 pt-3 border-top">
+                        <p class="small text-muted mb-2">Contact your Team Leader</p>
+                        
+                        <!-- Team Leader Photo -->
+                        <div class="mb-3">
+                            <img src="{{ url_for('static', filename='images/janse-samuel.jpg') }}" 
+                                 alt="Mr. Janse Samuel" 
+                                 class="img-fluid rounded-circle mb-2"
+                                 style="width: 100px; height: 100px; object-fit: cover;">
+                        </div>
+                        
+                        <p class="mb-1"><strong>Mr. Janse Samuel</strong></p>
+                        <p class="mb-0">
+                            <i class="fas fa-phone-alt text-primary me-1"></i>
+                            <span class="small">+91 95136 22448</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// JavaScript to limit quantity based on available stock
+document.getElementById('material').addEventListener('change', function() {
+    const selectedOption = this.options[this.selectedIndex];
+    const availableStock = selectedOption.getAttribute('data-stock');
+    const quantityInput = document.getElementById('quantity');
+    const maxQuantitySpan = document.getElementById('max-quantity');
+    
+    if (availableStock) {
+        quantityInput.setAttribute('max', availableStock);
+        maxQuantitySpan.textContent = availableStock;
+        
+        if (parseInt(quantityInput.value) > parseInt(availableStock)) {
+            quantityInput.value = availableStock;
+        }
+    } else {
+        quantityInput.setAttribute('max', 1);
+        maxQuantitySpan.textContent = 1;
+    }
+});
+
+// Initialize max quantity on page load
+document.addEventListener('DOMContentLoaded', function() {
+    const materialSelect = document.getElementById('material');
+    if (materialSelect.value) {
+        materialSelect.dispatchEvent(new Event('change'));
+    }
+});
+</script>
+
+<style>
+.card {
+    border: none;
+    border-radius: 10px;
+}
+
+.card-header {
+    border-radius: 10px 10px 0 0 !important;
+    font-weight: 600;
+}
+
+.table th {
+    font-weight: 600;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+}
+
+.badge {
+    font-weight: 500;
+}
+
+.btn {
+    border-radius: 8px;
+    font-weight: 500;
+}
+
+.bg-light {
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+}
+</style>
+{% endblock %}

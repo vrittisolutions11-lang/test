@@ -1,0 +1,48 @@
+<!-- templates/admin_requests.html -->
+{% extends "base.html" %}
+
+{% block content %}
+<h2>All Requests</h2>
+{% if requests %}
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Material</th>
+                    <th>Quantity</th>
+                    <th>Request Date</th>
+                    <th>Status</th>
+                    <th>Received Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for request in requests %}
+                    <tr>
+                        <td>{{ request.user_name }}</td>
+                        <td>{{ request.material }}</td>
+                        <td>{{ request.quantity }}</td>
+                        <td>{{ request.request_date }}</td>
+                        <td>
+                            <span class="badge 
+                                {% if request.status == 'Pending' %}bg-warning
+                                {% elif request.status == 'Approved' %}bg-success
+                                {% elif request.status == 'Rejected' %}bg-danger
+                                {% elif request.status == 'Received' %}bg-info{% endif %}">
+                                {{ request.status }}
+                            </span>
+                        </td>
+                        <td>{{ request.received_date or '-' }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <p>No requests found.</p>
+{% endif %}
+
+<div class="mt-4">
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary">Back to Dashboard</a>
+</div>
+{% endblock %}
